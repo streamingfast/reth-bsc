@@ -7,6 +7,29 @@ This changelog covers Firehose-specific changes only. For upstream changes, see 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## v1.0.0-fh3.1
+
+### Changed
+
+- Merged upstream `v1.0.0`, which moves the execution client from reth 2.2.0 to reth 2.8.0 and
+  adds full validator support. The reth pin moves to `streamingfast/reth` `bnb-v1.0.0-fh3.1`
+  (bnb-chain/reth `v1.0.0`) and the `alloy-evm` patch to `streamingfast/evm` `v0.39.0-sf`, both
+  pinned by commit. No hardfork is added; `ACTIVATIONS.md` lists the fork-gated changes.
+- The EIP-2935 parent block hash system call reports a `gas_limit` of 31,566,720 instead of
+  30,000,000 in the Firehose block, the system call gas limit of revm 43.
+- A coinbase-signed, zero-price transaction to TokenManager, Staking or StakeCredit is now traced
+  as a body transaction, as upstream executes it there to match go-bsc (bnb-chain/reth-bsc#537).
+
+### Fixed
+
+- A mandatory system transaction that fails now closes its Firehose transaction with the error
+  before the block is rejected (bnb-chain/reth-bsc#592).
+
+### Removed
+
+- The cherry-picked fork-recovery stale-head guard (bnb-chain/reth-bsc#588), replaced by
+  upstream's own near-head admission check for announced blocks.
+
 ## v0.1.4-hotfix-fh3.1-1
 
 ### Fixed
