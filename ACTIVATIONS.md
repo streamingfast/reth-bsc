@@ -4,13 +4,14 @@ Every hardfork reth-bsc defines, its status on the clusters we serve, and what i
 Firehose block. Statuses come from `src/hardforks/bsc.rs` and were cross-checked against
 bnb-chain/bsc `params/config.go` at the same release.
 
-Last checked: 2026-11-06, reth-bsc `v0.1.4-hotfix` / bsc `v1.8.2`.
+Last checked: 2026-12-09, reth-bsc `v1.0.0`. The fork list and every timestamp are unchanged from
+`v0.1.4-hotfix`, which was cross-checked against bsc `v1.8.2`; `v1.0.0` defines no new fork.
 
 ## Jenner (BEP-718)
 
 | Cluster | Status |
 |---|---|
-| mainnet | timestamp `1796697000` (2026-12-08 02:30:00 UTC), scheduled |
+| mainnet | timestamp `1796697000` (2026-12-08 02:30:00 UTC), active |
 | chapel | timestamp `1793241000` (2026-10-29 02:30:00 UTC), active |
 
 | Change | Effect on the Firehose block |
@@ -20,6 +21,15 @@ Last checked: 2026-11-06, reth-bsc `v0.1.4-hotfix` / bsc `v1.8.2`.
 | BEP-702 CAS20 registry sentinels | Marker code is planted on the activation and policy registries at block begin of the transition block. Not traced: geth plants them through the raw state at block begin, so its block has no code change for them either. |
 | BEP-702 CAS20 stateful precompiles | Tokens only exist after governance opens creation. Each storage write, code install and log a CAS20 call makes is reported to `reth_firehose::precompile_effects` as it happens, so the call carries them in write order, with intermediate values, and keeps them when it reverts, as geth's hooked state does. |
 | `0x68` double-sign evidence precompile priced per input byte | Gas only. |
+
+## Fork-gated changes in `v1.0.0`
+
+| Change | Effect on the Firehose block |
+|---|---|
+| The empty-code coinbase check follows Pasteur activation (bnb-chain/reth-bsc#614) | Block validation only. |
+| System-transaction targets match go-bsc's 14 addresses (bnb-chain/reth-bsc#537) | A coinbase-signed, zero-price transaction to TokenManager, Staking or StakeCredit is now executed in the body as a user transaction instead of being set aside. The Firehose deferral rule calls the same `is_invoke_system_contract`, so it follows. |
+| A failing mandatory system transaction rejects the block (bnb-chain/reth-bsc#592) | The traced system transaction is closed with the error and the block is never flushed. |
+| Pre-Istanbul forks map to `SpecId::ISTANBUL` instead of `MUIR_GLACIER` | None: the two specs execute the same. |
 
 ## Earlier forks
 
