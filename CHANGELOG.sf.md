@@ -15,8 +15,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   adds full validator support. The reth pin moves to `streamingfast/reth` `bnb-v1.0.0-fh3.1`
   (bnb-chain/reth `v1.0.0`) and the `alloy-evm` patch to `streamingfast/evm` `v0.39.0-sf`, both
   pinned by commit. No hardfork is added; `ACTIVATIONS.md` lists the fork-gated changes.
-- The EIP-2935 parent block hash system call reports a `gas_limit` of 31,566,720 instead of
-  30,000,000 in the Firehose block, the system call gas limit of revm 43.
 - A coinbase-signed, zero-price transaction to TokenManager, Staking or StakeCredit is now traced
   as a body transaction, as upstream executes it there to match go-bsc (bnb-chain/reth-bsc#537).
 
