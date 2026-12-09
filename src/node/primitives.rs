@@ -331,19 +331,10 @@ impl Block for BscBlock {
     }
 
     fn rlp_length(header: &Self::Header, body: &Self::Body) -> usize {
-        // Canonical block size: excludes blob sidecars, matching geth's `Block.Size()` /
-        // `eth_getBlock` size and the Firehose `size` field. Sidecars are gossiped/stored
-        // separately and are not part of the canonical block; only `encode()` (used for the
-        // BSC-specific network/storage form) carries them. Note the EIP-7934 `MAX_RLP_BLOCK_SIZE`
-        // check that also consumes `rlp_length` is Osaka-gated and inert on BSC.
-        rlp::BlockHelper {
-            header: Cow::Borrowed(header),
-            transactions: Cow::Borrowed(&body.inner.transactions),
-            ommers: Cow::Borrowed(&body.inner.ommers),
-            withdrawals: body.inner.withdrawals.as_ref().map(Cow::Borrowed),
-            sidecars: None,
-        }
-        .length()
+        // Firehose: the canonical size, without blob sidecars, as geth's `Block.Size()`, the
+        // `eth_getBlock` size and the Firehose `size` field report it. `encode()` keeps the
+        // sidecars for the BSC network and storage form.
+        Self::canonical_rlp_length(header, body)
     }
 }
 
@@ -585,7 +576,7 @@ mod tests {
         block.encode(&mut encoded);
 
         assert!(encoded.len() > canonical_size);
-        assert_eq!(encoded.len(), BscBlock::rlp_length(&block.header, &block.body));
+        assert_eq!(BscBlock::rlp_length(&block.header, &block.body), canonical_size);
         let mut remaining = encoded.as_slice();
         let decoded = BscBlock::decode(&mut remaining).unwrap();
         assert!(remaining.is_empty());

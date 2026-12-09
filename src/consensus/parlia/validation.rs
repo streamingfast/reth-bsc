@@ -453,12 +453,15 @@ mod tests {
             },
             sidecars: Some(vec![sidecar]),
         };
-        assert!(BscBlock::rlp_length(&header, &body) > MAX_RLP_BLOCK_SIZE_OSAKA);
         assert!(BscBlock::canonical_rlp_length(&header, &body) <= MAX_RLP_BLOCK_SIZE_OSAKA);
+        let block = BscBlock { header, body };
+        let mut network_encoding = Vec::new();
+        alloy_rlp::Encodable::encode(&block, &mut network_encoding);
+        assert!(network_encoding.len() > MAX_RLP_BLOCK_SIZE_OSAKA);
 
         let parlia =
             Parlia::new(Arc::new(BscChainSpec::from(crate::chainspec::bsc::bsc_mainnet())), 200);
-        let block = SealedBlock::seal_slow(BscBlock { header, body });
+        let block = SealedBlock::seal_slow(block);
         let result = parlia.validate_block_pre_execution(&block);
         assert!(!matches!(result, Err(ConsensusError::BlockTooLarge { .. })), "{result:?}");
     }
