@@ -7,6 +7,16 @@ This changelog covers Firehose-specific changes only. For upstream changes, see 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## Unreleased
+
+### Fixed
+
+- Fixed a restart crash loop (`BSC startup recovery: missing saved finalized header #N`) on nodes
+  that prune header history (e.g. `--minimal`): once the saved startup checkpoint ages out of the
+  retained headers, startup now advances to the current finalized block instead of failing.
+  Backport of [bnb-chain/reth-bsc#686](https://github.com/bnb-chain/reth-bsc/pull/686), fixing
+  [bnb-chain/reth-bsc#677](https://github.com/bnb-chain/reth-bsc/issues/677).
+
 ## v1.0.0-fh3.1-1
 
 ### Fixed
