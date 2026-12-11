@@ -3,11 +3,9 @@
 # Maintained by StreamingFast and intentionally kept separate from upstream CI
 # so that upstream merges stay clean.
 #
-# Triggers: `firehose/*` branch pushes, `*-fh*` tags, pull requests and manual
-# dispatch. Pull requests opened from a fork get a read-only GITHUB_TOKEN, so the
-# login/push steps are skipped for them (the image still builds, to validate the
-# Dockerfile); same-repo ("inner") PRs, branch pushes and tag pushes authenticate
-# and push normally. Only tag builds use the full-LTO `maxperf` profile.
+# Triggers: `*-fh*` tags, pull requests and manual dispatch. Pull requests only run
+# `cargo check` (the `check` job), they build no image. Tag pushes and manual dispatch
+# build and push the image; only tag builds use the full-LTO `maxperf` profile.
 #
 # Single architecture (linux/amd64): the `reth-bsc` `maxperf` full-node build is too
 # heavy to reliably build on GitHub-hosted arm64 runners, so we do not produce a
@@ -32,20 +30,38 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  # Pull requests only validate that the workspace compiles. The image build is left to tags and
+  # manual dispatch.
+  check:
+    if: github.event_name == 'pull_request'
+    # 16-core org runner, see the `build` job.
+    runs-on: ${{ github.repository == 'streamingfast/reth-bsc' && 'sf-ubuntu-24.04-16core' || 'ubuntu-24.04' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y liburing-dev pkg-config libclang-dev
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Cargo check
+        run: cargo check --workspace --all-targets
+
   build:
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request'
+    # 16-core org runner: the reth workspace build is the whole cost of this job. Same setup as
+    # streamingfast/reth. Any other repository (a fork) falls back to a standard runner, so it
+    # does not queue forever for a runner it cannot reach.
+    runs-on: ${{ github.repository == 'streamingfast/reth-bsc' && 'sf-ubuntu-24.04-16core' || 'ubuntu-24.04' }}
 
     permissions:
       contents: read
       packages: write
-
-    env:
-      # Tag pushes, branch pushes, same-repo PRs and manual dispatch can
-      # authenticate to ghcr and push images. A PR opened from a fork gets a
-      # read-only GITHUB_TOKEN with no `packages: write`, so we must skip login
-      # and push for it — the build still runs to validate the Dockerfile
-      # compiles. The value is the string "true"/"false".
-      IS_EXTERNAL_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
     steps:
       - name: Checkout repository
@@ -55,7 +71,6 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to the Container registry
-        if: env.IS_EXTERNAL_PR != 'true'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -104,7 +119,7 @@ jobs:
           context: .
           file: ./Dockerfile.sf
           platforms: linux/amd64
-          push: ${{ env.IS_EXTERNAL_PR != 'true' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: false
@@ -117,7 +132,7 @@ jobs:
             VERSION=${{ steps.extract-version.outputs.VERSION }}
             FIREHOSE_ETHEREUM=${{ inputs.firehose_ethereum || 'latest' }}
             # Full LTO `maxperf` is only worth its long link tail for shippable
-            # stable builds. Pre-release tags (beta/rc/alpha), PRs and manual
+            # stable builds. Pre-release tags (beta/rc/alpha) and manual
             # dispatch use the `release` profile (thin LTO) to iterate faster.
             BUILD_PROFILE=${{ (startsWith(github.ref, 'refs/tags/') && !contains(github.ref, 'beta') && !contains(github.ref, 'rc') && !contains(github.ref, 'alpha')) && 'maxperf' || 'release' }}
 
