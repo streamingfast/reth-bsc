@@ -65,7 +65,10 @@ impl<Node, Types> EngineValidatorBuilder<Node> for BscEngineValidatorBuilder
 where
     Types:
         NodeTypes<ChainSpec = BscChainSpec, Payload = BscPayloadTypes, Primitives = BscPrimitives>,
-    Node: FullNodeComponents<Types = Types, Evm: ConfigureEngineEvm<BscExecutionData>>,
+    Node: FullNodeComponents<
+        Types = Types,
+        Evm: ConfigureEngineEvm<BscExecutionData> + reth_firehose::FirehoseLiveHooks,
+    >,
 {
     type EngineValidator = BscEngineValidatorWithEvidence<Node::Provider, Node::Evm>;
 
