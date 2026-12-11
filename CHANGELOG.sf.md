@@ -7,6 +7,15 @@ This changelog covers Firehose-specific changes only. For upstream changes, see 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## v1.0.0-fh3.1-1
+
+### Fixed
+
+- Fixed the `v1.0.0-fh3.1` image never being published: its full-LTO build ran out of memory on
+  the standard GitHub runner. The image now builds on the 16-core runner
+  ([#18](https://github.com/streamingfast/reth-bsc/pull/18)). The code is identical to
+  `v1.0.0-fh3.1`, which has no image or binary; use this release instead.
+
 ## v1.0.0-fh3.1
 
 ### Changed
