@@ -17,6 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Backport of [bnb-chain/reth-bsc#686](https://github.com/bnb-chain/reth-bsc/pull/686), fixing
   [bnb-chain/reth-bsc#677](https://github.com/bnb-chain/reth-bsc/issues/677).
 
+### Notice
+
+- `v1.0.0` migrates the datadir on first open: it adds RocksDB column families
+  (`BlockAccessListBlockNumbers`, `BlockAccessLists`) that `v0.1.x` cannot open. A datadir opened by
+  any `v1.0.0-*` image cannot be rolled back to `v0.1.x`; restore from a backup or another node instead.
+
 ## v1.0.0-fh3.1-1
 
 ### Fixed
